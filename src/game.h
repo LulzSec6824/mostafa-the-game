@@ -1,11 +1,15 @@
 #ifndef _GAME_H_
 #define _GAME_H_
 
+#include <SDL3/SDL.h>
+#include <SDL3_ttf/SDL_ttf.h>
+#include <assert.h>
+#include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
-#include <assert.h>
-#include <windows.h>
+#include <string.h>
+#include <wchar.h>
 
 #define CHARACTER_STATE_IDLE 1
 #define CHARACTER_STATE_WALKING 2
@@ -29,6 +33,38 @@
 #define GAME_STATE_PAUSED 4
 #define GAME_STATE_OVER 5
 #define GAME_STATE_WIN 6
+
+#define VK_LEFT SDL_SCANCODE_LEFT
+#define VK_RIGHT SDL_SCANCODE_RIGHT
+#define VK_UP SDL_SCANCODE_UP
+#define VK_DOWN SDL_SCANCODE_DOWN
+#define VK_RETURN SDL_SCANCODE_RETURN
+#define VK_SPACE SDL_SCANCODE_SPACE
+#define VK_CONTROL SDL_SCANCODE_LCTRL
+#define VK_ESCAPE SDL_SCANCODE_ESCAPE
+
+typedef SDL_Renderer *HDC;
+typedef SDL_Texture *HBITMAP;
+typedef SDL_Texture *HGDIOBJ;
+typedef Uint32 COLORREF;
+
+#ifndef RGB
+#define RGB(r, g, b) ((COLORREF)((((Uint32)(Uint8)(r)) << 16) | (((Uint32)(Uint8)(g)) << 8) | ((Uint32)(Uint8)(b))))
+#endif
+
+typedef struct rect_t {
+    int left;
+    int top;
+    int right;
+    int bottom;
+} RECT;
+
+struct font_t {
+    TTF_Font *ttf;
+    int size;
+};
+
+typedef struct font_t *HFONT;
 
 struct vector3d_t {
     float x, y, z;
@@ -58,7 +94,7 @@ struct sprite_t {
     int frame_x;
     int frame_y;
     int flag;
-    struct animation_t* animations;
+    struct animation_t *animations;
     int animation_max;
     int animation_count;
     int animation_current;
@@ -84,9 +120,9 @@ struct character_t {
     int prev_state;
     int state;
     int state_on_enter;
-    struct sprite_t* sprite;
+    struct sprite_t *sprite;
     float health;
-    RECT* hit_boxes;
+    RECT *hit_boxes;
     int hit_box_count;
     int visible;
 };
@@ -105,7 +141,7 @@ struct enemy_t {
     int being_hit;
     int engaging;
     int marked_for_delete;
-    struct animation_t* walk;
+    struct animation_t *walk;
     float walk_time;
     int walk_target_idx;
     float target_x;
@@ -114,6 +150,7 @@ struct enemy_t {
     int type;
     float damage_takes;
     float hit_streak;
+    float intro_lock_time;
 };
 
 struct player_t {
@@ -123,7 +160,7 @@ struct player_t {
     int score;
     float hit_reset;
     float hit_streak;
-    struct animation_t* anim_upper_cut;
+    struct animation_t *anim_upper_cut;
 };
 
 struct draw_t {
@@ -141,19 +178,20 @@ struct draw_t {
 };
 
 struct effect_t {
-    struct sprite_t* sprite;
+    struct sprite_t *sprite;
     struct vector3d_t pos;
     int draw_punch;
-    struct animation_t* anim;
+    struct animation_t *anim;
 };
 
 struct game_t {
-    HWND hwnd;
-    wchar_t title[256];
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    int running;
+    char title[256];
     int height;
     int width;
     int top_margin;
-    HBITMAP dbl_buffer;
     HFONT font;
     HFONT font_big;
     double time_elapsed;
@@ -167,11 +205,11 @@ struct game_t {
     float gravity;
 
     int state;
-    char keyboard_state[256];
+    Uint8 keyboard_state[SDL_SCANCODE_COUNT];
 
-    struct player_t* player;
+    struct player_t *player;
 
-    struct enemy_t* enemies;
+    struct enemy_t *enemies;
     int enemy_max;
     int enemy_count;
 
@@ -179,7 +217,7 @@ struct game_t {
     HGDIOBJ bmp_bg_far;
     HGDIOBJ bmp_level_layers[10];
 
-    struct sprite_t* level_fire;
+    struct sprite_t *level_fire;
 
     HGDIOBJ bmp_avatar_player;
 
@@ -191,7 +229,7 @@ struct game_t {
     float fx_smack_time;
 
     // things to draw on screen
-    struct draw_t* draw_list;
+    struct draw_t *draw_list;
     int draw_max;
     int draw_count;
 
@@ -201,47 +239,57 @@ struct game_t {
     float time_text_blink;
 
     float intro_time;
+    float cutscene_time;
+    int cutscene_triggered;
+    int boss_intro_started;
     int spawn_trigger;
 };
 
-extern struct game_t* game;
+extern struct game_t *game;
 
-void vector3d_zero(struct vector3d_t* vec);
+void vector3d_zero(struct vector3d_t *vec);
 
 void graphics_clear();
-void graphics_draw(struct draw_t* draw);
-void graphics_draw_rect(HDC hdc, RECT* rect, COLORREF color);
-void graphics_draw_surface(HDC hdc, HBITMAP bitmap, int x, int y, int w, int h,
-                          int src_x, int src_y, int src_w, int src_h, int flip, COLORREF key);
+void graphics_draw(struct draw_t *draw);
+void graphics_draw_rect(HDC hdc, RECT *rect, COLORREF color);
+void graphics_draw_surface(HDC hdc, HBITMAP bitmap, int x, int y, int w, int h, int src_x, int src_y, int src_w, int src_h, int flip, COLORREF key);
 void graphics_draw_lifebar(HDC hdc, int x, int y, int height, int width, float life);
-void graphics_swap_buffer(HDC hdc, RECT* rect);
+void graphics_swap_buffer(HDC hdc, RECT *rect);
 
-struct sprite_t* sprite_new(const wchar_t* filename, int width, int height, float scale);
-void sprite_delete(struct sprite_t* sprite);
-void sprite_update(struct sprite_t* sprite, float dt);
-void sprite_draw(struct sprite_t* sprite, struct vector3d_t* pos, int direction, HDC hdc);
-struct animation_t* sprite_add_animation(struct sprite_t* sprite, const wchar_t* name, int start, int end, int reverse_loop);
-struct animation_t* sprite_set_animation(struct sprite_t* sprite, const wchar_t* name);
-struct animation_t* sprite_current_animation(struct sprite_t* sprite);
+struct sprite_t *sprite_new(const wchar_t *filename, int width, int height, float scale);
+void sprite_delete(struct sprite_t *sprite);
+void sprite_update(struct sprite_t *sprite, float dt);
+void sprite_draw(struct sprite_t *sprite, struct vector3d_t *pos, int direction, HDC hdc);
+struct animation_t *sprite_add_animation(struct sprite_t *sprite, const wchar_t *name, int start, int end, int reverse_loop);
+struct animation_t *sprite_set_animation(struct sprite_t *sprite, const wchar_t *name);
+struct animation_t *sprite_current_animation(struct sprite_t *sprite);
 
-struct player_t* player_new();
-void player_delete(struct player_t* player);
-void player_draw(struct player_t* player, HDC hdc);
-void player_update(struct player_t* player, float dt);
-void player_set_state(struct player_t* player, int state);
-void character_get_center(struct character_t* character, struct vector3d_t* center);
+struct player_t *player_new();
+void player_delete(struct player_t *player);
+void player_draw(struct player_t *player, HDC hdc);
+void player_update(struct player_t *player, float dt);
+void player_set_state(struct player_t *player, int state);
+void character_get_center(struct character_t *character, struct vector3d_t *center);
 
-struct enemy_t* enemy_spawn(int x, int y, int type);
-void enemy_draw(struct enemy_t* enemy, HDC hdc);
-void enemy_update(struct enemy_t* enemy, int index, float dt);
-void enemy_cleanup(struct enemy_t* enemy);
+struct enemy_t *enemy_spawn(int x, int y, int type);
+void enemy_draw(struct enemy_t *enemy, HDC hdc);
+void enemy_update(struct enemy_t *enemy, int index, float dt);
+void enemy_cleanup(struct enemy_t *enemy);
 
-void player_calculate_hit_boxes(struct player_t* player);
-void enemy_calculate_hit_boxes(struct enemy_t* enemy) ;
+void game_start_cutscene(float duration);
+
+void player_calculate_hit_boxes(struct player_t *player);
+void enemy_calculate_hit_boxes(struct enemy_t *enemy);
 
 float get_randf(float a, float b);
 int get_rand(int min, int max);
-HFONT create_font(const wchar_t* name, int size);
+
+int utf8_from_wide(const wchar_t *src, char *dst, size_t dst_size);
+char *utf8_alloc_from_wide(const wchar_t *src);
+void utf8_free(char *text);
+void colorref_to_rgb(COLORREF color, Uint8 *r, Uint8 *g, Uint8 *b);
+
+HFONT create_font(const wchar_t *name, int size);
+void font_delete(HFONT font);
 
 #endif
-

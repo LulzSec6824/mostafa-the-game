@@ -1,33 +1,33 @@
 #include "game.h"
 
-void enemy_cleanup(struct enemy_t* enemy) {
+void enemy_cleanup(struct enemy_t *enemy) {
     free(enemy->base.hit_boxes);
     sprite_delete(enemy->base.sprite);
 }
 
-struct enemy_t* enemy_spawn(int x, int z, int type) {
+struct enemy_t *enemy_spawn(int x, int z, int type) {
     if (game->enemy_count >= game->enemy_max) {
         return 0;
     }
-    struct enemy_t* enemy = &game->enemies[game->enemy_count];
+    struct enemy_t *enemy = &game->enemies[game->enemy_count];
     game->enemy_count++;
 
-    enemy->type = type;
+    enemy->type        = type;
     enemy->base.health = 100.0f;
 
-    enemy->animation_time = 0.0f;
-    enemy->movement_speed = 2.5;
-    enemy->base.direction = CHARACTER_DIRECTION_LEFT;
-    enemy->base.prev_state = 0;
-    enemy->base.visible = 1;
-    enemy->hit_reset = 0.0;
-    enemy->being_hit = 0;
-    enemy->hit_recover_time = 0.0f;
-    enemy->time_to_attack = 0;
-    enemy->engaging = 0;
+    enemy->animation_time    = 0.0f;
+    enemy->movement_speed    = 2.5;
+    enemy->base.direction    = CHARACTER_DIRECTION_LEFT;
+    enemy->base.prev_state   = 0;
+    enemy->base.visible      = 1;
+    enemy->hit_reset         = 0.0;
+    enemy->being_hit         = 0;
+    enemy->hit_recover_time  = 0.0f;
+    enemy->time_to_attack    = 0;
+    enemy->engaging          = 0;
     enemy->marked_for_delete = 0;
-    enemy->walk_time = 0;
-    enemy->death_blink_time = 0;
+    enemy->walk_time         = 0;
+    enemy->death_blink_time  = 0;
 
     vector3d_zero(&enemy->base.position);
     vector3d_zero(&enemy->base.velocity);
@@ -38,98 +38,96 @@ struct enemy_t* enemy_spawn(int x, int z, int type) {
     enemy->base.position.y = game->ground_y;
     enemy->base.position.z = z;
 
-    enemy->base.hit_boxes = malloc(sizeof(RECT) * 10);
+    enemy->base.hit_boxes     = malloc(sizeof(RECT) * 10);
     enemy->base.hit_box_count = 0;
 
-    enemy->damage_takes = 20;
-    enemy->hit_streak = 0;
+    enemy->damage_takes    = 20;
+    enemy->hit_streak      = 0;
+    enemy->intro_lock_time = 0;
 
-    struct animation_t* a;
+    struct animation_t *a;
 
     enemy->base.state_on_enter = 1;
-    enemy->base.state = CHARACTER_STATE_IDLE;
+    enemy->base.state          = CHARACTER_STATE_IDLE;
 
-    switch(type) {
+    switch (type) {
     case ENEMY_TYPE_FERRIS:
         enemy->base.sprite = sprite_new(L"./enemy-1.bmp", 120, 90, 2.5);
         wcscpy(enemy->base.name, L"Ferris & Driver");
-        a = sprite_add_animation(enemy->base.sprite, L"run", 6, 11, 0);
-        a->speed = 0.9f;
+        a           = sprite_add_animation(enemy->base.sprite, L"run", 6, 11, 0);
+        a->speed    = 0.9f;
         enemy->walk = sprite_add_animation(enemy->base.sprite, L"walk", 23, 29, 0);
-        a = sprite_add_animation(enemy->base.sprite, L"punch", 12, 14, 1);
-        a->speed = 1.3f;
+        a           = sprite_add_animation(enemy->base.sprite, L"punch", 12, 14, 1);
+        a->speed    = 1.3f;
         sprite_add_animation(enemy->base.sprite, L"punch_pre", 23, 23, 1);
         sprite_add_animation(enemy->base.sprite, L"hit", 21, 21, 1);
-        a = sprite_add_animation(enemy->base.sprite, L"fall", 15, 19, 0);
-        a->speed = 0.7f;
+        a            = sprite_add_animation(enemy->base.sprite, L"fall", 15, 19, 0);
+        a->speed     = 0.7f;
         a->play_once = 1;
         break;
     case ENEMY_TYPE_GNEISS:
         enemy->base.sprite = sprite_new(L"./enemy-2.bmp", 120, 90, 2.5);
         wcscpy(enemy->base.name, L"Gneiss");
-        a = sprite_add_animation(enemy->base.sprite, L"run", 6, 11, 0);
-        a->speed = 0.9f;
+        a           = sprite_add_animation(enemy->base.sprite, L"run", 6, 11, 0);
+        a->speed    = 0.9f;
         enemy->walk = sprite_add_animation(enemy->base.sprite, L"walk", 23, 29, 0);
-        a = sprite_add_animation(enemy->base.sprite, L"punch", 12, 14, 1);
-        a->speed = 1.3f;
+        a           = sprite_add_animation(enemy->base.sprite, L"punch", 12, 14, 1);
+        a->speed    = 1.3f;
         sprite_add_animation(enemy->base.sprite, L"punch_pre", 23, 23, 1);
         sprite_add_animation(enemy->base.sprite, L"hit", 21, 21, 1);
-        a = sprite_add_animation(enemy->base.sprite, L"fall", 15, 19, 0);
-        a->speed = 0.7f;
+        a            = sprite_add_animation(enemy->base.sprite, L"fall", 15, 19, 0);
+        a->speed     = 0.7f;
         a->play_once = 1;
         break;
     case ENEMY_TYPE_BUTCHER:
-        enemy->base.sprite = sprite_new(L"./enemy-butcher.bmp", 200, 130, 2.3);
+        enemy->base.sprite                 = sprite_new(L"./enemy-butcher.bmp", 200, 130, 2.3);
         enemy->base.sprite->frames_per_row = 3;
         wcscpy(enemy->base.name, L"Butcher");
-        enemy->damage_takes = 2.0f;
+        enemy->damage_takes   = 2.0f;
         enemy->movement_speed = 3.2;
 
-        a = sprite_add_animation(enemy->base.sprite, L"run", 3, 8, 0);
-        a->speed = 0.9f;
+        a           = sprite_add_animation(enemy->base.sprite, L"run", 3, 8, 0);
+        a->speed    = 0.9f;
         enemy->walk = sprite_add_animation(enemy->base.sprite, L"walk", 3, 8, 0);
-        a = sprite_add_animation(enemy->base.sprite, L"punch", 9, 11, 1);
-        a->speed = 0.9f;
+        a           = sprite_add_animation(enemy->base.sprite, L"punch", 9, 11, 1);
+        a->speed    = 0.9f;
         sprite_add_animation(enemy->base.sprite, L"punch_pre", 0, 0, 1);
         sprite_add_animation(enemy->base.sprite, L"hit", 12, 12, 1);
-        a = sprite_add_animation(enemy->base.sprite, L"fall", 12, 14, 0);
-        a->speed = 0.3f;
+        a            = sprite_add_animation(enemy->base.sprite, L"fall", 12, 14, 0);
+        a->speed     = 0.3f;
         a->play_once = 1;
 
-        //enemy->base.state = CHARACTER_STATE_RANGE_ATTACK;
+        // enemy->base.state = CHARACTER_STATE_RANGE_ATTACK;
         break;
     }
 
-    a = sprite_add_animation(enemy->base.sprite, L"idle", 0, 2, 1);
+    a        = sprite_add_animation(enemy->base.sprite, L"idle", 0, 2, 1);
     a->speed = 0.8f;
 
     sprite_add_animation(enemy->base.sprite, L"hit2", 20, 20, 1);
     sprite_add_animation(enemy->base.sprite, L"hit3", 22, 22, 1);
 
-
     enemy->walk_target_idx = -1;
-    enemy->target_x = 0;
-    enemy->target_z = 0;
+    enemy->target_x        = 0;
+    enemy->target_z        = 0;
 
     return enemy;
 }
 
-void enemy_draw(struct enemy_t* enemy, HDC hdc) {
+void enemy_draw(struct enemy_t *enemy, HDC hdc) {
     if (enemy->base.visible == 1) {
         sprite_draw(enemy->base.sprite, &enemy->base.position, enemy->base.direction, hdc);
     }
 }
 
-int game_random(int lower, int upper) {
-    return (rand() % (upper - lower + 1)) + lower;
-}
+int game_random(int lower, int upper) { return (rand() % (upper - lower + 1)) + lower; }
 
 // this function does the whole enemy behavior
 // Job: AI
-void enemy_do_ai(struct enemy_t* enemy, float dt) {
-    struct player_t* player = game->player;
-    struct character_t* ch = &enemy->base;
-    int type = enemy->type;
+void enemy_do_ai(struct enemy_t *enemy, float dt) {
+    struct player_t *player = game->player;
+    struct character_t *ch  = &enemy->base;
+    int type                = enemy->type;
     struct vector3d_t player_center;
     struct vector3d_t enemy_center;
     float x, z;
@@ -137,15 +135,15 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
     character_get_center(&player->base, &player_center);
     character_get_center(&enemy->base, &enemy_center);
 
-    x = fabs(enemy_center.x - player_center.x);
-    z = fabs(enemy_center.z - player_center.z);
+    x                       = fabs(enemy_center.x - player_center.x);
+    z                       = fabs(enemy_center.z - player_center.z);
     float player_distance_x = sqrtf(x * x);
     float player_distance_z = sqrtf(z * z);
 
     const float idle_range_x = 500;
     const float idle_range_z = 100;
 
-    float fight_range_x = 150;
+    float fight_range_x       = 150;
     const float fight_range_z = 10;
 
     if (type == ENEMY_TYPE_BUTCHER) {
@@ -163,26 +161,26 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
     if (enemy->being_hit) {
         enemy->being_hit = 0;
 
-        struct animation_t* anim = sprite_current_animation(player->base.sprite);
+        struct animation_t *anim = sprite_current_animation(player->base.sprite);
 
         if (anim == player->anim_upper_cut) {
             // double damage
             ch->health -= enemy->damage_takes * 2;
-            ch->state = CHARACTER_STATE_HIT_FALL;
-            enemy->engaging = 0;
+            ch->state               = CHARACTER_STATE_HIT_FALL;
+            enemy->engaging         = 0;
             enemy->hit_recover_time = 50;
-            player->hit_streak = 0;
+            player->hit_streak      = 0;
 
             ch->velocity.y = -10.0;
         } else {
             ch->health -= enemy->damage_takes + get_randf(0, 5);
             if (ch->health < 1) {
-                ch->health = 0;
-                ch->state = CHARACTER_STATE_HIT_FALL;
-                enemy->engaging = 0;
+                ch->health              = 0;
+                ch->state               = CHARACTER_STATE_HIT_FALL;
+                enemy->engaging         = 0;
                 enemy->hit_recover_time = 70;
-                player->hit_streak = 0;
-                ch->velocity.y = -5.0;
+                player->hit_streak      = 0;
+                ch->velocity.y          = -5.0;
             } else {
                 ch->state = CHARACTER_STATE_HIT;
                 if (enemy->hit_recover_time <= 0) {
@@ -192,12 +190,57 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
         }
     }
 
+    if (type == ENEMY_TYPE_BUTCHER && enemy->intro_lock_time > 0) {
+        enemy->intro_lock_time -= dt;
+        if (enemy->intro_lock_time < 0) {
+            enemy->intro_lock_time = 0;
+        }
+
+        float face_dir = player_center.x - enemy_center.x;
+        if (face_dir > 0) {
+            ch->direction = CHARACTER_DIRECTION_RIGHT;
+        } else if (face_dir < 0) {
+            ch->direction = CHARACTER_DIRECTION_LEFT;
+        }
+
+        if (player_distance_x > 240 || player_distance_z > 24) {
+            sprite_set_animation(ch->sprite, L"run");
+
+            float dir_x = player_center.x - enemy_center.x;
+            float dir_z = player_center.z - enemy_center.z;
+
+            float dist_x = sqrtf(dir_x * dir_x);
+            float dist_z = sqrtf(dir_z * dir_z);
+
+            if (dist_x > 1.0f) {
+                dir_x /= dist_x;
+                ch->velocity.x = dir_x * enemy->movement_speed;
+            } else {
+                ch->velocity.x = 0;
+            }
+
+            if (dist_z > 1.0f) {
+                dir_z /= dist_z;
+                ch->velocity.z = dir_z * enemy->movement_speed;
+            } else {
+                ch->velocity.z = 0;
+            }
+        } else {
+            sprite_set_animation(ch->sprite, L"idle");
+            ch->velocity.x = 0.0f;
+            ch->velocity.z = 0.0f;
+        }
+
+        ch->state = CHARACTER_STATE_RUNNING;
+        return;
+    }
+
     const float walk_time_wait = 100;
 
     // do stuffs based on current state
     if (ch->state == CHARACTER_STATE_IDLE) {
-        struct animation_t* prev = sprite_current_animation(ch->sprite);
-        struct animation_t* idle = sprite_set_animation(ch->sprite, L"idle");
+        struct animation_t *prev = sprite_current_animation(ch->sprite);
+        struct animation_t *idle = sprite_set_animation(ch->sprite, L"idle");
         if (prev != idle) {
             ch->sprite->frame = game_random(idle->frame_start, idle->frame_end);
         }
@@ -209,11 +252,11 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
                 ch->direction = CHARACTER_DIRECTION_RIGHT;
             else if (dir_x < 0)
                 ch->direction = CHARACTER_DIRECTION_LEFT;
-            // when butcher sees enemy first time
-            /*if (type == ENEMY_TYPE_BUTCHER) {
-                if (game->state == GAME_STATE_PLAYING)
-                    game->state = GAME_STATE_CUTSCENE;
-            } else */{
+            // Trigger a one-time boss cutscene when Butcher first notices player.
+            if (type == ENEMY_TYPE_BUTCHER && game->state == GAME_STATE_PLAYING && game->cutscene_triggered == 0) {
+                game_start_cutscene(150);
+                ch->state = CHARACTER_STATE_IDLE;
+            } else {
                 // run for player to attack
                 ch->state = CHARACTER_STATE_RUNNING;
             }
@@ -230,7 +273,7 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
         else if (dir_x < 0)
             ch->direction = CHARACTER_DIRECTION_LEFT;
 
-        //printf("dist %f\n", player_distance_x);
+        // printf("dist %f\n", player_distance_x);
 
         sprite_set_animation(ch->sprite, L"walk");
 
@@ -241,36 +284,36 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
             // what if the target position is too close to another
             // enemy that they might overlap?
             // BUG: Enemy moves away afar
-/*
-            for(int i = 0;i < game->enemy_count;i++) {
-                struct enemy_t* another_enemy = &game->enemies[i];
-                if (another_enemy != enemy) {
-                    if (another_enemy->walk_time == 0) {
-                        struct vector3d_t another_enemy_center;
-                        character_get_center(&another_enemy->base, &another_enemy_center);
+            /*
+                        for(int i = 0;i < game->enemy_count;i++) {
+                            struct enemy_t* another_enemy = &game->enemies[i];
+                            if (another_enemy != enemy) {
+                                if (another_enemy->walk_time == 0) {
+                                    struct vector3d_t another_enemy_center;
+                                    character_get_center(&another_enemy->base, &another_enemy_center);
 
-                        float dx = fabs(enemy->target_x - another_enemy_center.x);
-                        float dz = fabs(enemy->target_z - another_enemy_center.z);
-                        float dist_x = sqrtf(dx * dx);
-                        float dist_z = sqrtf(dz * dz);
+                                    float dx = fabs(enemy->target_x - another_enemy_center.x);
+                                    float dz = fabs(enemy->target_z - another_enemy_center.z);
+                                    float dist_x = sqrtf(dx * dx);
+                                    float dist_z = sqrtf(dz * dz);
 
-                        if (dist_x < 100 && dist_z < 50) {
+                                    if (dist_x < 100 && dist_z < 50) {
 
-                            float dir = enemy->target_x - another_enemy_center.x;
+                                        float dir = enemy->target_x - another_enemy_center.x;
 
-                            if (dir != 0) {
-                                float dist = sqrtf(dir * dir);
-                                dir /= dist;
+                                        if (dir != 0) {
+                                            float dist = sqrtf(dir * dir);
+                                            dir /= dist;
 
-                                enemy->target_x += -dir * 50;
-                                //enemy->target_z -= 2;
+                                            enemy->target_x += -dir * 50;
+                                            //enemy->target_z -= 2;
+                                        }
+                                        break;
+                                    }
+                                }
                             }
-                            break;
                         }
-                    }
-                }
-            }
-            */
+                        */
 
             if (enemy->target_z >= game->max_z) {
                 enemy->target_z = game->max_z;
@@ -280,8 +323,8 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
                 enemy->target_z = game->min_z;
             }
 
-            float dx = fabs(enemy->target_x - enemy_center.x);
-            float dz = fabs(enemy->target_z - enemy_center.z);
+            float dx          = fabs(enemy->target_x - enemy_center.x);
+            float dz          = fabs(enemy->target_z - enemy_center.z);
             target_distance_x = sqrtf(dx * dx);
             target_distance_z = sqrtf(dz * dz);
         }
@@ -307,8 +350,8 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
             }
         } else {
             enemy->walk->play_once = 1;
-            ch->velocity.x = 0.0;
-            ch->velocity.z = 0.0;
+            ch->velocity.x         = 0.0;
+            ch->velocity.z         = 0.0;
 
             if (enemy->walk_time < walk_time_wait) {
                 enemy->walk_time += dt;
@@ -347,29 +390,29 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
 
         // this enemy won't engage while any other enemy is engaging
         int can_fight = 1;
-        for(int i = 0;i < game->enemy_count;i++) {
-            struct enemy_t* another_enemy = &game->enemies[i];
+        for (int i = 0; i < game->enemy_count; i++) {
+            struct enemy_t *another_enemy = &game->enemies[i];
             if (another_enemy != enemy) {
-/*
-                struct vector3d_t another_enemy_center;
-                character_get_center(&another_enemy->base, &another_enemy_center);
+                /*
+                                struct vector3d_t another_enemy_center;
+                                character_get_center(&another_enemy->base, &another_enemy_center);
 
-                float dir_z = another_enemy_center.z - enemy_center.z;
+                                float dir_z = another_enemy_center.z - enemy_center.z;
 
-                if (dir_z != 0) {
-                    float dist = sqrtf(dir_z * dir_z);
-                    dir_z /= dist;
-                    ch->velocity.z = dir_z * enemy->movement_speed * 1.8;
-                }
-*/
+                                if (dir_z != 0) {
+                                    float dist = sqrtf(dir_z * dir_z);
+                                    dir_z /= dist;
+                                    ch->velocity.z = dir_z * enemy->movement_speed * 1.8;
+                                }
+                */
                 if (another_enemy->engaging) {
                     can_fight = 0;
                 }
             }
         }
         if (can_fight) {
-            ch->state = CHARACTER_STATE_PUNCH_PRE;
-            enemy->engaging = 1;
+            ch->state             = CHARACTER_STATE_PUNCH_PRE;
+            enemy->engaging       = 1;
             enemy->time_to_attack = 8;
         }
     } else if (ch->state == CHARACTER_STATE_MOVE) {
@@ -377,19 +420,19 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
 
         // move/walk to the target position
 
-        float dir_x = enemy->target_x - enemy_center.x;
-        float dir_z = enemy->target_z - enemy_center.z;
+        float dir_x      = enemy->target_x - enemy_center.x;
+        float dir_z      = enemy->target_z - enemy_center.z;
         float distance_x = sqrtf(dir_x * dir_x);
         float distance_z = sqrtf(dir_z * dir_z);
 
-        if (distance_x > 2.0 ) {
+        if (distance_x > 2.0) {
             dir_x /= distance_x;
             ch->velocity.x = dir_x * enemy->movement_speed * 1.2;
         } else {
             ch->velocity.x = 0;
         }
 
-        if (distance_z > 2.0 ) {
+        if (distance_z > 2.0) {
             dir_z /= distance_z;
             ch->velocity.z = dir_z * enemy->movement_speed * 1.2;
         } else {
@@ -397,7 +440,7 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
         }
 
         if (fabs(distance_x) < 2.0 && fabs(distance_z) < 2.0) {
-            ch->state = ch->prev_state;
+            ch->state      = ch->prev_state;
             ch->prev_state = CHARACTER_STATE_MOVE;
         }
 
@@ -417,8 +460,8 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
         if (player_distance_x < fight_range_x && player_distance_z < fight_range_z) {
             // this enemy won't engage while any other enemy is engaging
             int can_fight = 1;
-            for(int i = 0;i < game->enemy_count;i++) {
-                struct enemy_t* another_enemy = &game->enemies[i];
+            for (int i = 0; i < game->enemy_count; i++) {
+                struct enemy_t *another_enemy = &game->enemies[i];
                 if (another_enemy != enemy) {
                     if (another_enemy->engaging) {
                         can_fight = 0;
@@ -427,11 +470,11 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
                 }
             }
             if (can_fight) {
-                ch->state = CHARACTER_STATE_PUNCH_PRE;
-                enemy->engaging = 1;
+                ch->state             = CHARACTER_STATE_PUNCH_PRE;
+                enemy->engaging       = 1;
                 enemy->time_to_attack = 8;
             } else {
-                ch->state = CHARACTER_STATE_WALKING;
+                ch->state        = CHARACTER_STATE_WALKING;
                 enemy->walk_time = walk_time_wait;
             }
         } else {
@@ -476,15 +519,15 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
         else if (dir_x < 0)
             ch->direction = CHARACTER_DIRECTION_LEFT;
 
-        //printf("dist %f\n", player_distance_x);
+        // printf("dist %f\n", player_distance_x);
 
         if (player_distance_x < 300) {
             // step back if too close
             enemy->target_x = enemy_center.x + (-ch->direction * 220);
             enemy->target_z = enemy_center.z;
 
-            ch->prev_state = ch->state;
-            ch->state = CHARACTER_STATE_MOVE;
+            ch->prev_state     = ch->state;
+            ch->state          = CHARACTER_STATE_MOVE;
             ch->state_on_enter = 1;
         }
 
@@ -492,8 +535,8 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
             ch->state_on_enter = 0;
         } else {
             if (game->enemy_count == 1) {
-                ch->prev_state = ch->state;
-                ch->state = CHARACTER_STATE_RUNNING;
+                ch->prev_state     = ch->state;
+                ch->state          = CHARACTER_STATE_RUNNING;
                 ch->state_on_enter = 1;
             }
         }
@@ -515,9 +558,8 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
             enemy->target_z = enemy_center.z;
 
             ch->prev_state = ch->state;
-            ch->state = CHARACTER_STATE_MOVE;
-        }
-        else if (player_distance_x > fight_range_x || player_distance_z > fight_range_z) {
+            ch->state      = CHARACTER_STATE_MOVE;
+        } else if (player_distance_x > fight_range_x || player_distance_z > fight_range_z) {
             // run for player to attack
             ch->state = CHARACTER_STATE_RUNNING;
         } else {
@@ -527,7 +569,7 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
 
         if (player->base.health < 1) {
             ch->prev_state = ch->state;
-            ch->state = CHARACTER_STATE_IDLE;
+            ch->state      = CHARACTER_STATE_IDLE;
         }
 
     } else if (ch->state == CHARACTER_STATE_HIT) {
@@ -555,46 +597,46 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
                 if (enemy->hit_recover_time <= 0) {
                     ch->prev_state = ch->state;
                     if (type == ENEMY_TYPE_BUTCHER) {
-                        ch->state = CHARACTER_STATE_RANGE_ATTACK;
+                        ch->state          = CHARACTER_STATE_RANGE_ATTACK;
                         ch->state_on_enter = 1;
 
-                        struct enemy_t* e;
+                        struct enemy_t *e;
 
                         if (ch->health <= 30) {
-                            e = enemy_spawn(game->view_x + game->rect_width + 200, 0, ENEMY_TYPE_GNEISS);
+                            e             = enemy_spawn(game->view_x + game->rect_width + 200, 0, ENEMY_TYPE_GNEISS);
                             e->base.state = CHARACTER_STATE_RUNNING;
 
-                            e = enemy_spawn(game->view_x + game->rect_width + 100, 25, ENEMY_TYPE_GNEISS);
+                            e             = enemy_spawn(game->view_x + game->rect_width + 100, 25, ENEMY_TYPE_GNEISS);
                             e->base.state = CHARACTER_STATE_RUNNING;
 
-                            e = enemy_spawn(game->view_x + game->rect_width, 50, ENEMY_TYPE_FERRIS);
+                            e             = enemy_spawn(game->view_x + game->rect_width, 50, ENEMY_TYPE_FERRIS);
                             e->base.state = CHARACTER_STATE_RUNNING;
 
-                            e = enemy_spawn(game->view_x - 200, 0, ENEMY_TYPE_GNEISS);
+                            e             = enemy_spawn(game->view_x - 200, 0, ENEMY_TYPE_GNEISS);
                             e->base.state = CHARACTER_STATE_RUNNING;
 
-                            e = enemy_spawn(game->view_x - 100, 25, ENEMY_TYPE_GNEISS);
+                            e             = enemy_spawn(game->view_x - 100, 25, ENEMY_TYPE_GNEISS);
                             e->base.state = CHARACTER_STATE_RUNNING;
 
-                            e = enemy_spawn(game->view_x , 50, ENEMY_TYPE_FERRIS);
+                            e             = enemy_spawn(game->view_x, 50, ENEMY_TYPE_FERRIS);
                             e->base.state = CHARACTER_STATE_RUNNING;
                         } else if (ch->health <= 50) {
-                            e = enemy_spawn(game->view_x + game->rect_width + 100, 0, ENEMY_TYPE_GNEISS);
+                            e             = enemy_spawn(game->view_x + game->rect_width + 100, 0, ENEMY_TYPE_GNEISS);
                             e->base.state = CHARACTER_STATE_RUNNING;
 
-                            e = enemy_spawn(game->view_x + game->rect_width, 50, ENEMY_TYPE_FERRIS);
+                            e             = enemy_spawn(game->view_x + game->rect_width, 50, ENEMY_TYPE_FERRIS);
                             e->base.state = CHARACTER_STATE_RUNNING;
 
-                            e = enemy_spawn(game->view_x - 100, 00, ENEMY_TYPE_GNEISS);
+                            e             = enemy_spawn(game->view_x - 100, 00, ENEMY_TYPE_GNEISS);
                             e->base.state = CHARACTER_STATE_RUNNING;
 
-                            e = enemy_spawn(game->view_x, 50, ENEMY_TYPE_FERRIS);
+                            e             = enemy_spawn(game->view_x, 50, ENEMY_TYPE_FERRIS);
                             e->base.state = CHARACTER_STATE_RUNNING;
                         } else if (ch->health <= 80) {
-                            e = enemy_spawn(game->view_x + game->rect_width, 0, ENEMY_TYPE_GNEISS);
+                            e             = enemy_spawn(game->view_x + game->rect_width, 0, ENEMY_TYPE_GNEISS);
                             e->base.state = CHARACTER_STATE_RUNNING;
 
-                            e = enemy_spawn(game->view_x - 100, 50, ENEMY_TYPE_FERRIS);
+                            e             = enemy_spawn(game->view_x - 100, 50, ENEMY_TYPE_FERRIS);
                             e->base.state = CHARACTER_STATE_RUNNING;
                         }
                     } else {
@@ -615,7 +657,7 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
 
                     if (enemy->death_blink_time >= 8) {
                         enemy->death_blink_time = 0;
-                        ch->visible = !ch->visible;
+                        ch->visible             = !ch->visible;
                     }
                     enemy->death_blink_time += dt;
                 }
@@ -623,22 +665,22 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
         }
 
         if (type == ENEMY_TYPE_BUTCHER) {
-            switch(ch->sprite->frame) {
+            switch (ch->sprite->frame) {
             case 12:
-                //printf("12\n");
+                // printf("12\n");
                 ch->velocity.x = -ch->direction * (enemy->movement_speed * 5.0);
                 break;
             case 13:
-                //printf("13\n");
+                // printf("13\n");
                 ch->velocity.x = -ch->direction * (enemy->movement_speed * 2.0);
                 break;
             case 14:
-                //printf("14\n");
+                // printf("14\n");
                 ch->velocity.x = 0.0;
                 break;
             }
         } else {
-            switch(ch->sprite->frame) {
+            switch (ch->sprite->frame) {
             case 15:
                 ch->velocity.x = -ch->direction * (enemy->movement_speed * 8.0);
                 break;
@@ -663,12 +705,9 @@ void enemy_do_ai(struct enemy_t* enemy, float dt) {
     }
 }
 
-void enemy_update(struct enemy_t* enemy, int index, float dt) {
-    RECT rcClient;
-    struct character_t* ch = &enemy->base;
-    struct sprite_t* sprite = ch->sprite;
-
-    GetClientRect(game->hwnd, &rcClient);
+void enemy_update(struct enemy_t *enemy, int index, float dt) {
+    struct character_t *ch  = &enemy->base;
+    struct sprite_t *sprite = ch->sprite;
 
     struct vector3d_t old_pos = ch->position;
 
@@ -690,7 +729,7 @@ void enemy_update(struct enemy_t* enemy, int index, float dt) {
         } else {
             ch->position.y = game->ground_y;
             ch->velocity.y = 0;
-            ch->on_ground = 1;
+            ch->on_ground  = 1;
         }
     } else {
         ch->on_ground = 0;
@@ -698,8 +737,3 @@ void enemy_update(struct enemy_t* enemy, int index, float dt) {
 
     enemy_calculate_hit_boxes(enemy);
 }
-
-
-
-
-

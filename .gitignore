@@ -1,0 +1,7 @@
+build-*
+build
+.vscode
+.idea
+
+./SDL
+./SDL_ttd

@@ -1,54 +1,54 @@
 #include "game.h"
 
-struct player_t* player_new() {
-    struct player_t* player = malloc(sizeof(struct player_t));
-    player->base.sprite = sprite_new(L"./player-jack.bmp", 120, 110, 2.5);
+struct player_t *player_new() {
+    struct player_t *player  = malloc(sizeof(struct player_t));
+    player->base.sprite      = sprite_new(L"./player-jack.bmp", 120, 110, 2.5);
     player->hit_recover_time = 0.0f;
-    player->movement_speed = 2.7;
-    player->score = 0;
-    player->base.direction = CHARACTER_DIRECTION_RIGHT;
-    player->base.state = 0;
-    player->base.prev_state = 0;
-    player->base.health = 100.0f;
-    player->base.visible = 1;
-    player->base.on_ground = 1;
+    player->movement_speed   = 2.7;
+    player->score            = 0;
+    player->base.direction   = CHARACTER_DIRECTION_RIGHT;
+    player->base.state       = 0;
+    player->base.prev_state  = 0;
+    player->base.health      = 100.0f;
+    player->base.visible     = 1;
+    player->base.on_ground   = 1;
     vector3d_zero(&player->base.position);
     vector3d_zero(&player->base.velocity);
 
-    player->hit_reset = 0;
+    player->hit_reset  = 0;
     player->hit_streak = 0;
 
     player->base.position.x = 350;
     player->base.position.y = game->ground_y;
 
-    player->base.hit_boxes = malloc(sizeof(RECT) * 10);
+    player->base.hit_boxes     = malloc(sizeof(RECT) * 10);
     player->base.hit_box_count = 0;
 
-    struct animation_t* a;
+    struct animation_t *a;
 
     sprite_add_animation(player->base.sprite, L"idle", 0, 0, 0);
-    a = sprite_add_animation(player->base.sprite, L"walk", 1, 12, 0);
-    a->speed = 1.2f;
-    a = sprite_add_animation(player->base.sprite, L"punch", 13, 15, 1);
-    a->speed = 3.5f;
+    a            = sprite_add_animation(player->base.sprite, L"walk", 1, 12, 0);
+    a->speed     = 1.2f;
+    a            = sprite_add_animation(player->base.sprite, L"punch", 13, 15, 1);
+    a->speed     = 3.5f;
     a->play_once = 1;
 
-    player->anim_upper_cut = sprite_add_animation(player->base.sprite, L"punch2", 18, 21, 1);
-    player->anim_upper_cut->speed = 1.5f;
+    player->anim_upper_cut            = sprite_add_animation(player->base.sprite, L"punch2", 18, 21, 1);
+    player->anim_upper_cut->speed     = 1.5f;
     player->anim_upper_cut->play_once = 1;
 
     sprite_add_animation(player->base.sprite, L"hit", 16, 16, 0);
 
-    a = sprite_add_animation(player->base.sprite, L"fall", 30, 35, 0);
-    a->speed = 0.5f;
+    a            = sprite_add_animation(player->base.sprite, L"fall", 30, 35, 0);
+    a->speed     = 0.5f;
     a->play_once = 1;
 
-    a = sprite_add_animation(player->base.sprite, L"jump", 24, 26, 1);
-    a->speed = 1.3f;
+    a            = sprite_add_animation(player->base.sprite, L"jump", 24, 26, 1);
+    a->speed     = 1.3f;
     a->play_once = 1;
 
-    a = sprite_add_animation(player->base.sprite, L"win", 27, 29, 0);
-    a->speed = 0.5f;
+    a            = sprite_add_animation(player->base.sprite, L"win", 27, 29, 0);
+    a->speed     = 0.5f;
     a->play_once = 1;
 
     player_set_state(player, CHARACTER_STATE_IDLE);
@@ -56,35 +56,35 @@ struct player_t* player_new() {
     return player;
 };
 
-void player_delete(struct player_t* player) {
+void player_delete(struct player_t *player) {
     free(player->base.hit_boxes);
     sprite_delete(player->base.sprite);
     free(player);
 }
 
-void player_draw(struct player_t* player, HDC hdc) {
+void player_draw(struct player_t *player, HDC hdc) {
     if (player->base.visible == 1) {
         sprite_draw(player->base.sprite, &player->base.position, player->base.direction, hdc);
     }
 }
 
-void player_set_state(struct player_t* player, int state) {
-    struct character_t* ch = &player->base;
-    struct sprite_t* sprite = ch->sprite;
+void player_set_state(struct player_t *player, int state) {
+    struct character_t *ch  = &player->base;
+    struct sprite_t *sprite = ch->sprite;
 
     // let us finish the prev punch animation
     if (ch->state == CHARACTER_STATE_FIGHT) {
-        struct animation_t* anim = sprite_current_animation(sprite);
+        struct animation_t *anim = sprite_current_animation(sprite);
         if (!anim->animation_ended) {
             return;
         }
     }
 
-    if (player->base.prev_state == CHARACTER_STATE_HIT_FALL) {
+    if (ch->state == CHARACTER_STATE_HIT_FALL && state != CHARACTER_STATE_HIT_FALL) {
         return;
     }
 
-    switch(state) {
+    switch (state) {
     case CHARACTER_STATE_IDLE:
         sprite_set_animation(player->base.sprite, L"idle");
         break;
@@ -123,22 +123,22 @@ void player_set_state(struct player_t* player, int state) {
     }
     if (player->base.state != state) {
         player->base.prev_state = player->base.state;
-        player->base.state = state;
+        player->base.state      = state;
     }
 }
 
-void player_update_state(struct player_t* player, float dt) {
-    struct character_t* ch = &player->base;
-    struct sprite_t* sprite = ch->sprite;
+void player_update_state(struct player_t *player, float dt) {
+    struct character_t *ch  = &player->base;
+    struct sprite_t *sprite = ch->sprite;
 
     if (ch->state != CHARACTER_STATE_HIT_FALL) {
-        if ( ch->health < 1) {
+        if (ch->health < 1) {
             player_set_state(player, CHARACTER_STATE_HIT_FALL);
         }
     }
 
     if (ch->state == CHARACTER_STATE_FIGHT) {
-        struct animation_t* anim = sprite_current_animation(sprite);
+        struct animation_t *anim = sprite_current_animation(sprite);
         if (anim->animation_ended) {
             player_set_state(player, CHARACTER_STATE_IDLE);
         }
@@ -154,21 +154,21 @@ void player_update_state(struct player_t* player, float dt) {
             player->hit_recover_time -= dt;
         }
     } else if (ch->state == CHARACTER_STATE_JUMP) {
-        struct animation_t* anim = sprite_current_animation(sprite);
-/*
-        printf("frame %d\n", sprite->frame);
-        switch(sprite->frame) {
-        case 24:
-            ch->velocity.y = -5;
-            break;
-        case 25:
-            //ch->velocity.y = 5;
-            break;
-        case 26:
-            ch->velocity.y += 5;
-            break;
-        }
-*/
+        struct animation_t *anim = sprite_current_animation(sprite);
+        /*
+                printf("frame %d\n", sprite->frame);
+                switch(sprite->frame) {
+                case 24:
+                    ch->velocity.y = -5;
+                    break;
+                case 25:
+                    //ch->velocity.y = 5;
+                    break;
+                case 26:
+                    ch->velocity.y += 5;
+                    break;
+                }
+        */
         if (anim->animation_ended) {
             player_set_state(player, CHARACTER_STATE_IDLE);
             ch->velocity.y = 0;
@@ -176,10 +176,8 @@ void player_update_state(struct player_t* player, float dt) {
     }
 }
 
-void player_update(struct player_t* player, float dt) {
-    RECT rcClient;
-    GetClientRect(game->hwnd, &rcClient);
-    struct character_t* ch = &player->base;
+void player_update(struct player_t *player, float dt) {
+    struct character_t *ch = &player->base;
 
     if (ch->velocity.x > 0)
         ch->direction = CHARACTER_DIRECTION_RIGHT;
@@ -206,11 +204,10 @@ void player_update(struct player_t* player, float dt) {
         if (ch->position.y >= game->ground_y) {
             ch->position.y = game->ground_y;
             ch->velocity.y = 0;
-            ch->on_ground = 1;
+            ch->on_ground  = 1;
         } else {
             ch->on_ground = 0;
         }
-
 
         player_calculate_hit_boxes(player);
 
@@ -230,11 +227,5 @@ void player_update(struct player_t* player, float dt) {
             game->view_x = 0;
         }
         game->view_x_far = game->view_x * 0.6f;
-
     }
 }
-
-
-
-
-

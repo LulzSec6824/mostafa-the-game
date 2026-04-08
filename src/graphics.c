@@ -1,81 +1,90 @@
 #include "game.h"
 
-void graphics_clear() {
-    game->draw_count = 0;
-}
+void graphics_clear() { game->draw_count = 0; }
 
-void graphics_draw(struct draw_t* args) {
+void graphics_draw(struct draw_t *args) {
     if (game->draw_count >= game->draw_max) {
         return;
     }
 
-    struct draw_t* draw = &game->draw_list[game->draw_count];
+    struct draw_t *draw = &game->draw_list[game->draw_count];
     memcpy(draw, args, sizeof(struct draw_t));
     game->draw_count++;
 }
 
-void graphics_draw_rect(HDC hdc, RECT* rect, COLORREF color) {
-    HPEN pen = CreatePen(PS_SOLID, 2, color);
-    HBRUSH brush = GetStockObject(NULL_BRUSH);
-    SelectObject(hdc, pen);
-    SelectObject(hdc, brush);
-    Rectangle(hdc, (-game->view_x) + rect->left, rect->top, (-game->view_x) + rect->right, rect->bottom);
-    //DeleteObject(brush);
-    DeleteObject(pen);
+void graphics_draw_rect(HDC hdc, RECT *rect, COLORREF color) {
+    Uint8 r;
+    Uint8 g;
+    Uint8 b;
+    colorref_to_rgb(color, &r, &g, &b);
+
+    SDL_SetRenderDrawColor(hdc, r, g, b, 255);
+
+    SDL_FRect rct;
+    rct.x = ((-game->view_x) + rect->left);
+    rct.y = (float)rect->top;
+    rct.w = (float)(rect->right - rect->left);
+    rct.h = (float)(rect->bottom - rect->top);
+
+    SDL_RenderRect(hdc, &rct);
 }
 
-void graphics_draw_surface(HDC hdc, HBITMAP bitmap, int x, int y, int w, int h,
-                          int src_x, int src_y, int src_w, int src_h, int flip, COLORREF key)
-{
-    HDC hdc_bmp = CreateCompatibleDC(hdc);
-    HDC hdc_flipped = CreateCompatibleDC(hdc);
+void graphics_draw_surface(HDC hdc, HBITMAP bitmap, int x, int y, int w, int h, int src_x, int src_y, int src_w, int src_h, int flip, COLORREF key) {
+    (void)key;
 
-    HBITMAP bmp_flipped = CreateCompatibleBitmap(hdc, w, h);
-    SelectObject(hdc_flipped, bmp_flipped);
-
-    SelectObject(hdc_bmp, bitmap);
-
-    if (flip) {
-        StretchBlt(hdc_flipped, w-1, 0, -w, h, hdc_bmp, src_x, src_y, src_w, src_h, SRCCOPY);
-    } else {
-        StretchBlt(hdc_flipped, 0, 0, w, h, hdc_bmp, src_x, src_y, src_w, src_h, SRCCOPY);
+    if (!hdc || !bitmap || w <= 0 || h <= 0 || src_w <= 0 || src_h <= 0) {
+        return;
     }
 
-    TransparentBlt(hdc, x, y, w, h, hdc_flipped, 0, 0, w, h, key);
+    SDL_FRect src;
+    src.x = (float)src_x;
+    src.y = (float)src_y;
+    src.w = (float)src_w;
+    src.h = (float)src_h;
 
-    DeleteObject(bmp_flipped);
-    DeleteDC(hdc_flipped);
-    DeleteDC(hdc_bmp);
+    SDL_FRect dst;
+    dst.x = (float)x;
+    dst.y = (float)y;
+    dst.w = (float)w;
+    dst.h = (float)h;
+
+    if (flip) {
+        SDL_RenderTextureRotated(hdc, bitmap, &src, &dst, 0.0, NULL, SDL_FLIP_HORIZONTAL);
+    } else {
+        SDL_RenderTexture(hdc, bitmap, &src, &dst);
+    }
 }
 
-int compare_draw(const void* l, const void* r) {
-    const struct draw_t* a = (const struct draw_t*)l;
-    const struct draw_t* b = (const struct draw_t*)r;
-    if (a->draw_top )
+int compare_draw(const void *l, const void *r) {
+    const struct draw_t *a = (const struct draw_t *)l;
+    const struct draw_t *b = (const struct draw_t *)r;
+    if (a->draw_top)
         return 1;
-    else if (b->draw_top )
+    else if (b->draw_top)
         return -1;
-    if ( a->position.z == b->position.z )
+    if (a->position.z == b->position.z)
         return 0;
-    else if ( a->position.z < b->position.z )
+    else if (a->position.z < b->position.z)
         return -1;
     return 1;
 }
 
-void graphics_swap_buffer(HDC hdc, RECT* rect) {
+void graphics_swap_buffer(HDC hdc, RECT *rect) {
+    (void)rect;
+
     // draw list (sorted by z/depth value of position)
     qsort(game->draw_list, game->draw_count, sizeof(struct draw_t), compare_draw);
 
-    for(int i = 0;i < game->draw_count;i++) {
-        struct draw_t* draw = &game->draw_list[i];
+    for (int i = 0; i < game->draw_count; i++) {
+        struct draw_t *draw = &game->draw_list[i];
 
         float depth = draw->position.z;
 
         // to prevent flicker (same z position)
         if (!draw->draw_top) {
-            for(int j = 0;j < game->draw_count;j++) {
-                struct draw_t* jdraw = &game->draw_list[j];
-                float diff = jdraw->position.z - depth;
+            for (int j = 0; j < game->draw_count; j++) {
+                struct draw_t *jdraw = &game->draw_list[j];
+                float diff           = jdraw->position.z - depth;
                 if (diff < 1) {
                     depth += 1;
                 }
@@ -84,100 +93,41 @@ void graphics_swap_buffer(HDC hdc, RECT* rect) {
 
         float x = (-game->view_x) + draw->position.x;
         float y = draw->position.y + depth;
-/*
-        int shadow_height = 40;
-        int shadow_width = 120;
 
-        HDC hdc_shadow = CreateCompatibleDC(hdc);
-        HBITMAP bmp_shadow = CreateCompatibleBitmap(hdc, shadow_width, shadow_height);
-        SelectObject(hdc_shadow, bmp_shadow);
-        SetBkMode(hdc_shadow, TRANSPARENT);
-
-        HPEN pen = CreatePen(PS_SOLID, 1, RGB(255, 0, 0));
-        HBRUSH brush = CreateSolidBrush(RGB(255, 0, 0));
-        SelectObject(hdc_shadow, pen);
-        SelectObject(hdc_shadow, brush);
-
-
-        int offset = -30;
-        //AlphaBlend()
-        //Ellipse(hdc_shadow, x + 90, y + offset, x + draw->width - 90, y + offset + 40);
-
-        Ellipse(hdc_shadow, 0, 0, shadow_width, shadow_height);
-
-        //HDC hdc_2 = CreateCompatibleDC(hdc);
-        //SelectObject(hdc_2, bmp_shadow);
-
-        BLENDFUNCTION bf;
-
-        bf.BlendOp = AC_SRC_OVER;
-        bf.BlendFlags = 0;
-        bf.SourceConstantAlpha = 200;  // half of 0xff = 50% transparency
-        bf.AlphaFormat = 0;             // ignore source alpha channel
-
-        int w = shadow_width;
-        int h = shadow_height;
-
-        //AlphaBlend(hdc, x + 90, y + offset,
-                  // w,
-                   //h, hdc_shadow, 0, 0, shadow_width, shadow_height, bf);
-
-        TransparentBlt(hdc, x + 90, y + offset,
-                   w,
-                   h, hdc_shadow, 0, 0, shadow_width, shadow_height, RGB(0, 0, 0));
-
-        DeleteObject(brush);
-        DeleteObject(pen);
-
-        DeleteObject(bmp_shadow);
-        DeleteDC(hdc_shadow);
-
-*/
-
-        graphics_draw_surface(hdc, draw->hbitmap,
-                              x, y - draw->height, draw->width, draw->height,
-                              draw->src_x, draw->src_y, draw->src_width, draw->src_height,
-                              draw->flip, draw->color_mask);
-
-        //DeleteDC(hdc_2);
+        graphics_draw_surface(hdc, draw->hbitmap, (int)x, (int)(y - draw->height), draw->width, draw->height, draw->src_x, draw->src_y,
+                              draw->src_width, draw->src_height, draw->flip, draw->color_mask);
     }
 }
 
 void graphics_draw_lifebar(HDC hdc, int x, int y, int height, int width, float life) {
-    HBRUSH brush;
-    HPEN pen;
-
-    pen = CreatePen(PS_SOLID, 1, RGB(255, 255, 0));
-    brush = CreateSolidBrush(RGB(255, 255, 0));
-
-    int life_bar_y = y;
-    int life_bar_x = x;
+    int life_bar_y     = y;
+    int life_bar_x     = x;
     int life_bar_width = width;
+
+    if (life < 0) {
+        life = 0;
+    }
+    if (life > 100) {
+        life = 100;
+    }
 
     int dx_life = life * ((float)life_bar_width / 100.0f);
 
-    SelectObject(hdc, pen);
-    SelectObject(hdc, brush);
+    SDL_FRect fill_rect;
+    fill_rect.x = (float)life_bar_x;
+    fill_rect.y = (float)life_bar_y;
+    fill_rect.w = (float)dx_life;
+    fill_rect.h = (float)height;
 
-    Rectangle(hdc, life_bar_x, life_bar_y, life_bar_x + dx_life, life_bar_y + height);
+    SDL_SetRenderDrawColor(hdc, 255, 255, 0, 255);
+    SDL_RenderFillRect(hdc, &fill_rect);
 
-    DeleteObject(brush);
-    DeleteObject(pen);
+    SDL_FRect border_rect;
+    border_rect.x = (float)life_bar_x;
+    border_rect.y = (float)life_bar_y;
+    border_rect.w = (float)life_bar_width;
+    border_rect.h = (float)height;
 
-    pen = CreatePen(PS_SOLID, 2, RGB(255, 255, 255));
-    brush = GetStockObject(NULL_BRUSH);
-
-    SelectObject(hdc, pen);
-    SelectObject(hdc, brush);
-
-    Rectangle(hdc, life_bar_x, life_bar_y, life_bar_x + life_bar_width, life_bar_y + height);
-
-    DeleteObject(brush);
-    DeleteObject(pen);
+    SDL_SetRenderDrawColor(hdc, 255, 255, 255, 255);
+    SDL_RenderRect(hdc, &border_rect);
 }
-
-
-
-
-
-
