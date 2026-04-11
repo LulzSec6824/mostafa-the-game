@@ -11,8 +11,28 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
 option(MTG_ENABLE_LTO "Enable LTO for Release" ON)
-option(MTG_ENABLE_NATIVE "Enable -march=native for Release" ON)
-option(MTG_ENABLE_FAST_MATH "Enable -ffast-math for Release" ON)
+option(MTG_ENABLE_NATIVE "Enable -march=native for Release" OFF)
+option(MTG_ENABLE_FAST_MATH "Enable -ffast-math for Release" OFF)
+set(MTG_OPT_PROFILE "portable" CACHE STRING "Release optimization profile: portable or max-native")
+set_property(CACHE MTG_OPT_PROFILE PROPERTY STRINGS portable max-native)
+
+string(TOLOWER "${MTG_OPT_PROFILE}" MTG_OPT_PROFILE_NORMALIZED)
+if(NOT MTG_OPT_PROFILE_NORMALIZED STREQUAL "portable" AND NOT MTG_OPT_PROFILE_NORMALIZED STREQUAL "max-native")
+    message(FATAL_ERROR "MTG_OPT_PROFILE must be one of: portable, max-native")
+endif()
+
+set(MTG_RELEASE_ENABLE_NATIVE "${MTG_ENABLE_NATIVE}")
+set(MTG_RELEASE_ENABLE_FAST_MATH "${MTG_ENABLE_FAST_MATH}")
+
+if(MTG_OPT_PROFILE_NORMALIZED STREQUAL "max-native")
+    set(MTG_RELEASE_ENABLE_NATIVE ON)
+    set(MTG_RELEASE_ENABLE_FAST_MATH ON)
+endif()
+
+message(STATUS
+    "MTG release profile=${MTG_OPT_PROFILE_NORMALIZED} "
+    "(LTO=${MTG_ENABLE_LTO}, native=${MTG_RELEASE_ENABLE_NATIVE}, fast-math=${MTG_RELEASE_ENABLE_FAST_MATH})"
+)
 
 # Keep local dependency builds focused and deterministic.
 set(SDL_TEST OFF CACHE BOOL "" FORCE)
@@ -50,8 +70,16 @@ target_compile_options(mostafa-the-game PRIVATE
     $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:-Wdouble-promotion>
     $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:-Wconversion>
     $<$<CONFIG:Release>:-O3>
-    $<$<AND:$<CONFIG:Release>,$<BOOL:${MTG_ENABLE_NATIVE}>>:-march=native>
-    $<$<AND:$<CONFIG:Release>,$<BOOL:${MTG_ENABLE_FAST_MATH}>>:-ffast-math>
+    $<$<AND:$<CONFIG:Release>,$<OR:$<C_COMPILER_ID:GNU>,$<C_COMPILER_ID:Clang>>>:-fomit-frame-pointer>
+    $<$<AND:$<CONFIG:Release>,$<OR:$<C_COMPILER_ID:GNU>,$<C_COMPILER_ID:Clang>>>:-ffunction-sections>
+    $<$<AND:$<CONFIG:Release>,$<OR:$<C_COMPILER_ID:GNU>,$<C_COMPILER_ID:Clang>>>:-fdata-sections>
+    $<$<AND:$<CONFIG:Release>,$<BOOL:${MTG_RELEASE_ENABLE_NATIVE}>>:-march=native>
+    $<$<AND:$<CONFIG:Release>,$<BOOL:${MTG_RELEASE_ENABLE_FAST_MATH}>>:-ffast-math>
+)
+
+target_link_options(mostafa-the-game PRIVATE
+    $<$<AND:$<CONFIG:Release>,$<OR:$<C_COMPILER_ID:GNU>,$<C_COMPILER_ID:Clang>>>:-Wl,--gc-sections>
+    $<$<AND:$<CONFIG:Release>,$<OR:$<C_COMPILER_ID:GNU>,$<C_COMPILER_ID:Clang>>>:-Wl,-O1>
 )
 
 include(CheckIPOSupported)

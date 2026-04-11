@@ -1,0 +1,82 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 22,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "release-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "MTG_ENABLE_LTO": "ON",
+        "MTG_ENABLE_NATIVE": "OFF",
+        "MTG_ENABLE_FAST_MATH": "OFF",
+        "MTG_OPT_PROFILE": "portable"
+      }
+    },
+    {
+      "name": "clang-portable",
+      "displayName": "Clang Release (portable)",
+      "inherits": "release-base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "MTG_OPT_PROFILE": "portable"
+      }
+    },
+    {
+      "name": "clang-max-native",
+      "displayName": "Clang Release (max-native)",
+      "inherits": "release-base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "MTG_OPT_PROFILE": "max-native"
+      }
+    },
+    {
+      "name": "gcc-portable",
+      "displayName": "GCC Release (portable)",
+      "inherits": "release-base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "MTG_OPT_PROFILE": "portable"
+      }
+    },
+    {
+      "name": "gcc-max-native",
+      "displayName": "GCC Release (max-native)",
+      "inherits": "release-base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "MTG_OPT_PROFILE": "max-native"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "build-clang-portable",
+      "configurePreset": "clang-portable",
+      "jobs": 0
+    },
+    {
+      "name": "build-clang-max-native",
+      "configurePreset": "clang-max-native",
+      "jobs": 0
+    },
+    {
+      "name": "build-gcc-portable",
+      "configurePreset": "gcc-portable",
+      "jobs": 0
+    },
+    {
+      "name": "build-gcc-max-native",
+      "configurePreset": "gcc-max-native",
+      "jobs": 0
+    }
+  ]
+}

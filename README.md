@@ -17,6 +17,25 @@ Linux SDL3 port of the game using repository-local dependency trees.
 
 The project links SDL and SDL_ttf from this repository, but system graphics/audio/font dependencies required by SDL may still be needed on your distro.
 
+## Build Presets (Recommended)
+
+Release presets are provided for both compilers and both optimization profiles:
+
+- `clang-portable`: Clang, portable Release defaults
+- `clang-max-native`: Clang, aggressive native tuning
+- `gcc-portable`: GCC, portable Release defaults
+- `gcc-max-native`: GCC, aggressive native tuning
+
+Examples:
+
+```bash
+cmake --preset clang-portable
+cmake --build --preset build-clang-portable
+
+cmake --preset gcc-max-native
+cmake --build --preset build-gcc-max-native
+```
+
 ## Build (Debug)
 
 ```bash
@@ -30,10 +49,20 @@ cmake --build build-debug -j
 cmake -S . -B build-release -G Ninja \
 	-DCMAKE_BUILD_TYPE=Release \
 	-DMTG_ENABLE_LTO=ON \
-	-DMTG_ENABLE_NATIVE=ON \
-	-DMTG_ENABLE_FAST_MATH=ON
+	-DMTG_OPT_PROFILE=portable
 
 cmake --build build-release -j
+```
+
+For maximum machine-specific performance:
+
+```bash
+cmake -S . -B build-release-native -G Ninja \
+	-DCMAKE_BUILD_TYPE=Release \
+	-DMTG_ENABLE_LTO=ON \
+	-DMTG_OPT_PROFILE=max-native
+
+cmake --build build-release-native -j
 ```
 
 ## Run
@@ -52,11 +81,18 @@ cd build-release
 ./mostafa-the-game
 ```
 
+## Controls
+
+Keyboard mappings are documented in [docs/CONTROLS.md](docs/CONTROLS.md).
+
 ## CMake Options
 
 - `MTG_ENABLE_LTO` (default `ON`): Enable link-time optimization for Release.
-- `MTG_ENABLE_NATIVE` (default `ON`): Enable `-march=native` in Release.
-- `MTG_ENABLE_FAST_MATH` (default `ON`): Enable `-ffast-math` in Release.
+- `MTG_ENABLE_NATIVE` (default `OFF`): Enable `-march=native` in Release.
+- `MTG_ENABLE_FAST_MATH` (default `OFF`): Enable `-ffast-math` in Release.
+- `MTG_OPT_PROFILE` (default `portable`):
+  - `portable`: Keep Release defaults portable across machines.
+  - `max-native`: Aggressive native profile, implying `-march=native` and `-ffast-math`.
 
 ## Assets
 
